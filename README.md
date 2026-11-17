@@ -64,7 +64,7 @@ Pre-built button components with busy states and error handling.
 - **`ActionButton`** — Wraps async click actions with automatic loading state, error notifications, and optional delay.
 - **`StandardButton`** — Base button with typed styling (`Normal`, `Discrete`, `Information`, `Warning`, `Error`, `Confirm`, `Reject`).
 - **`CancelButton`** — Pre-styled cancel button.
-- **`CopyButton`** — Copies text to clipboard via JS interop with success notification.
+- **`CopyButton`** — Copies text to clipboard via JS interop with success notification. The host must include `<script src="_content/Tharga.Blazor/tharga.blazor.js"></script>`; without it, or when the browser refuses the write, the button shows a warning.
 
 ### Breadcrumbs
 
