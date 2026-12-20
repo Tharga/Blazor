@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.JSInterop;
 
@@ -8,6 +9,7 @@ namespace Tharga.Blazor.Framework;
 /// Values are stored as System.Text.Json, the format Blazored.LocalStorage wrote, so state saved by
 /// earlier versions reads back unchanged.
 /// </summary>
+[SuppressMessage("Usage", "BL0016", Justification = "The wrapper passes interop failures on. Callers catch them through IsUnavailable and decide what a missing storage means.")]
 internal sealed class BrowserLocalStorage
 {
     internal const string GetItemIdentifier = "localStorage.getItem";

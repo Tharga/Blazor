@@ -41,6 +41,34 @@ The image's `alt` text defaults to `Text`. There is no built-in fallback for a m
 </ExpandableCard>
 ```
 
+## Compact title bar
+
+`Compact` gives the card a slimmer title bar, so a collapsed card takes less height. Pages that stack
+many cards, such as settings or administration, then fit more on the screen. The icon, title, `TopMenu`
+and arrow stay the same, only tighter.
+
+```razor
+<ExpandableCard Text="Team settings" Icon="settings" Compact="true">
+    ...
+</ExpandableCard>
+```
+
+To switch every card from one place, for example from a user's own density setting, give an
+`ExpandableCardDefaults` as a cascading value. A `Compact` set on a card wins over it.
+
+```razor
+<CascadingValue Value="_cardDefaults">
+    @Body
+</CascadingValue>
+
+@code {
+    private readonly ExpandableCardDefaults _cardDefaults = new() { Compact = true };
+}
+```
+
+Without either, the card looks exactly as before. The space between cards belongs to the page that
+stacks them, not to the card.
+
 ## Initial expanded state
 
 `Selected` controls whether the card starts expanded (default collapsed). Clicking the title bar toggles it thereafter. Once the user has expanded or collapsed the card themselves, their choice is remembered and takes precedence over `Selected` — see [Remembering the state](#remembering-the-state).
@@ -121,3 +149,4 @@ card falls back to `Selected` and keeps working, without remembering the state. 
 | `Selected` | `bool` | Whether the card starts expanded, until the user's own choice has been stored. Default `false`. |
 | `AllowSaveState` | `bool` | Whether the expanded state is persisted to local storage and restored. Default `true`. |
 | `StateKey` | `string` | Stable key the state is stored under, as `ExpandableCard.{StateKey}.Selected`. Falls back to `Text` when unset. |
+| `Compact` | `bool?` | Whether the title bar is slimmer. Falls back to a cascading `ExpandableCardDefaults`, then to `false`. |

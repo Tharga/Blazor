@@ -27,6 +27,14 @@ Parameters: `Text`, `Icon`, `Click` (async), `Enabled`, `Visible`, `IsBusy` + `B
 
 Writes `Content` to the system clipboard via JS interop and shows a notification. Empty/whitespace `Content` shows a warning instead.
 
+The clipboard helper is a script that the host application must include (for example in `App.razor`):
+
+```html
+<script src="_content/Tharga.Blazor/tharga.blazor.js"></script>
+```
+
+If the script is missing, or the browser refuses the write (a non-HTTPS origin other than localhost, denied permission, or a document without focus), the button shows a "Could not copy to the clipboard." warning instead of throwing.
+
 ```razor
 <CopyButton Content="@correlationId" />
 <CopyButton Content="@correlationId" Size="ButtonSize.ExtraSmall" />

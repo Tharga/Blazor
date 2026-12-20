@@ -64,7 +64,7 @@ Pre-built button components with busy states and error handling.
 - **`ActionButton`** — Wraps async click actions with automatic loading state, error notifications, and optional delay.
 - **`StandardButton`** — Base button with typed styling (`Normal`, `Discrete`, `Information`, `Warning`, `Error`, `Confirm`, `Reject`).
 - **`CancelButton`** — Pre-styled cancel button.
-- **`CopyButton`** — Copies text to clipboard via JS interop with success notification.
+- **`CopyButton`** — Copies text to clipboard via JS interop with success notification. The host must include `<script src="_content/Tharga.Blazor/tharga.blazor.js"></script>`; without it, or when the browser refuses the write, the button shows a warning.
 
 ### Breadcrumbs
 
@@ -119,7 +119,7 @@ builder.Services.AddThargaBlazor(o => o.ShowExceptionDetails = builder.Environme
 
 ### Layout & Display
 
-- **`ExpandableCard`** — Collapsible card with an optional leading icon or image, header menu, and local storage state persistence (`AllowSaveState`, keyed by `StateKey`). Needs no service registration of its own.
+- **`ExpandableCard`** — Collapsible card with an optional leading icon or image, a header menu, local storage state persistence (`AllowSaveState`, keyed by `StateKey`), and a slimmer `Compact` title bar that a cascading `ExpandableCardDefaults` can switch for every card. Needs no service registration of its own.
 - **`Loading`** — Indeterminate progress indicator (centered or inline).
 - **`Title`** — Dynamic page title based on route and `BlazorOptions.Title`.
 - **`DateTimeView`** — Date/time display: relative, absolute, or the day alone, with whatever the text leaves out as the tooltip. Renders in English or Swedish, and can recompute a relative label on an interval.
