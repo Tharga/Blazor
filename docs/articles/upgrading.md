@@ -3,6 +3,31 @@
 What changes for an application when it moves to a new Tharga.Blazor version, and what, if
 anything, it has to do.
 
+## 2.7: Radzen.Blazor 13
+
+Tharga.Blazor 2.7 moves from Radzen.Blazor 12 to Radzen.Blazor 13. Radzen 13 adds a native
+.NET 11 build and drops .NET 8, which Tharga.Blazor does not target.
+
+### Tharga.Blazor's own API is unchanged
+
+Every Radzen type that appears in Tharga.Blazor's parameters (`Variant`, `ButtonSize`,
+`ButtonStyle`, `Shade` and `ProgressBarCircularSize`) has the same values in Radzen 13, and every
+Radzen component Tharga.Blazor renders has the same parameters. Radzen 13 needs no new service
+registration, script or stylesheet.
+
+### What can still reach your application
+
+- **A direct Radzen.Blazor reference below 13.** Restore fails with `NU1605` (detected package
+  downgrade), because Tharga.Blazor now needs 13. Raise your reference to 13.x, or remove it and use
+  the version Tharga.Blazor brings.
+- **Asynchronous validation on .NET 11.** `EditContext.Validate` is obsolete in .NET 11, so there
+  `TemplateForm`, `Steps` and `RadzenDataGrid.UpdateRow` await `ValidateAsync`. `RadzenDataGrid.IsValid`
+  still validates synchronously and throws `InvalidOperationException` on .NET 11 when a validator of
+  an edited row registers asynchronous work; call the new `IsValidAsync()` instead.
+
+  The full list is in the
+  [Radzen.Blazor 13.0.0 release notes](https://github.com/radzenhq/radzen-blazor/releases/tag/v13.0.0).
+
 ## 2.4: Radzen.Blazor 12
 
 Tharga.Blazor 2.4 moves from Radzen.Blazor 11 to Radzen.Blazor 12.

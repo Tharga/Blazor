@@ -143,6 +143,17 @@ A relative label describes a moving quantity but only recomputes when the compon
 
 ## Upgrading
 
+### To 2.7: Radzen.Blazor 13
+
+Tharga.Blazor 2.7 depends on Radzen.Blazor 13, which adds a native .NET 11 build. Nothing in Tharga.Blazor's own API changed: every Radzen type it exposes has the same members in 13 as in 12, and no new registration, script or stylesheet is needed.
+
+Two things can still reach your application:
+
+- **A direct Radzen.Blazor reference below 13** now fails restore with `NU1605` (package downgrade). Raise it to 13.x, or remove it and use the version that comes with Tharga.Blazor.
+- **On .NET 11, Radzen validates forms asynchronously.** `TemplateForm`, `Steps` and `RadzenDataGrid.UpdateRow` await `ValidateAsync`. If you read `RadzenDataGrid.IsValid` yourself and a validator registers asynchronous work, call `IsValidAsync()` instead. See the [Radzen.Blazor 13.0.0 release notes](https://github.com/radzenhq/radzen-blazor/releases/tag/v13.0.0).
+
+Radzen 13 drops .NET 8, which Tharga.Blazor does not target.
+
 ### To 2.4: Radzen.Blazor 12
 
 Tharga.Blazor 2.4 depends on Radzen.Blazor 12. Nothing in Tharga.Blazor's own API changed: every Radzen type it exposes (`Variant`, `ButtonSize`, `ButtonStyle`, `Shade`, `ProgressBarCircularSize`) and every Radzen component it renders has the same members in 12 as in 11, and no new registration, script or stylesheet is needed.
@@ -161,7 +172,7 @@ Two things can still reach your application:
 
 ## Dependencies
 
-- [Radzen.Blazor](https://blazor.radzen.com/) 12
+- [Radzen.Blazor](https://blazor.radzen.com/) 13
 - [Blazored.LocalStorage](https://github.com/Blazored/LocalStorage), only for the deprecated `ILocalStorageService` registration
 - [Tharga.Toolkit](https://www.nuget.org/packages/Tharga.Toolkit)
 
