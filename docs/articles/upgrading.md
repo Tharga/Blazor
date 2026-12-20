@@ -3,6 +3,22 @@
 What changes for an application when it moves to a new Tharga.Blazor version, and what, if
 anything, it has to do.
 
+## 3.0: Blazored.LocalStorage is no longer registered
+
+`AddThargaBlazor` no longer registers Blazored.LocalStorage's `ILocalStorageService`, and
+Tharga.Blazor no longer depends on the package. Blazored.LocalStorage is archived upstream, and no
+Tharga.Blazor component has used it since 2.5, when `ExpandableCard` moved to the browser's
+`localStorage`. Nothing else changed.
+
+### What to do
+
+- **If your application injects `ILocalStorageService`**, reference Blazored.LocalStorage and call
+  `builder.Services.AddBlazoredLocalStorage()` yourself. Without that, the component that injects it
+  fails to render because the service is not registered. Applications on 2.5 or later can make this
+  change before upgrading; registering it twice is harmless.
+- **A `@using Blazored.LocalStorage`** that compiled only because Tharga.Blazor brought the package in
+  now fails with `CS0246`. Remove it, or reference the package.
+
 ## 2.7: Radzen.Blazor 13
 
 Tharga.Blazor 2.7 moves from Radzen.Blazor 12 to Radzen.Blazor 13. Radzen 13 adds a native

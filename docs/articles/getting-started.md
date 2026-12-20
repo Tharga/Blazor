@@ -49,11 +49,8 @@ With the configuration overload, settings come from the `Tharga:Blazor` section 
 `AddThargaBlazor` registers:
 
 - `BreadCrumbService` (scoped)
-- `ILocalStorageService` from [Blazored.LocalStorage](https://github.com/Blazored/LocalStorage) — **deprecated**, see below
 - `IOptions<BlazorOptions>` for configuration
 - `IBlazorLanguageProvider` and `LanguageResolver` (scoped) — both with `TryAdd`, so registering your own provider replaces the built-in one
-
-The `ILocalStorageService` registration is deprecated and will be removed in a future major version. No Tharga.Blazor component uses it any more, and Blazored.LocalStorage is archived upstream. If your application injects `ILocalStorageService`, reference Blazored.LocalStorage and call `AddBlazoredLocalStorage()` yourself.
 
 ## Add the Radzen prerequisites
 
