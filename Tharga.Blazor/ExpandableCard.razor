@@ -2,7 +2,7 @@
 @inject IJSRuntime JsRuntime
 
 <RadzenCard>
-    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" Style="margin: calc(-1 * var(--rz-card-padding)); padding: 1rem; cursor: pointer; border-bottom: 1px solid #d6d5d5;" @onclick="OnToggleSelection">
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" Style="@HeaderStyle" @onclick="OnToggleSelection">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center">
             @if (!string.IsNullOrEmpty(ImageUrl))
             {
@@ -22,7 +22,7 @@
             <RadzenIcon Icon="keyboard_arrow_down" Visible="@(!IsSelected)" />
         </RadzenStack>
     </RadzenStack>
-    <RadzenStack Visible="@IsSelected" Style="margin-top: calc(2 * var(--rz-card-padding))">
+    <RadzenStack Visible="@IsSelected" Style="@BodyStyle">
         @ChildContent
     </RadzenStack>
 </RadzenCard>
@@ -30,6 +30,10 @@
 @code {
     private const string StorageKeyPrefix = "ExpandableCard.";
     private const string StorageKeySuffix = ".Selected";
+    private const string HeaderPadding = "1rem";
+    private const string CompactHeaderPadding = "0.5rem 0.75rem";
+    private const string BodyMarginTop = "calc(2 * var(--rz-card-padding))";
+    private const string CompactBodyMarginTop = "calc(1.5 * var(--rz-card-padding))";
 
     private bool? _selected;
     private string _storageKey;
@@ -81,7 +85,24 @@
     [Parameter]
     public RenderFragment TopMenu { get; set; }
 
+    /// <summary>
+    /// Whether the title bar is slimmer, so a collapsed card takes less height. The icon, title,
+    /// <see cref="TopMenu"/> and arrow stay the same, only tighter. When not set, the card follows a
+    /// cascading <see cref="ExpandableCardDefaults"/>, and without one it keeps the regular title bar.
+    /// </summary>
+    [Parameter]
+    public bool? Compact { get; set; }
+
+    [CascadingParameter]
+    private ExpandableCardDefaults Defaults { get; set; }
+
     private bool IsSelected => _selected ?? Selected;
+
+    private bool IsCompact => Compact ?? Defaults?.Compact ?? false;
+
+    private string HeaderStyle => $"margin: calc(-1 * var(--rz-card-padding)); padding: {(IsCompact ? CompactHeaderPadding : HeaderPadding)}; cursor: pointer; border-bottom: 1px solid #d6d5d5;";
+
+    private string BodyStyle => $"margin-top: {(IsCompact ? CompactBodyMarginTop : BodyMarginTop)}";
 
     public override async Task SetParametersAsync(ParameterView parameters)
     {
