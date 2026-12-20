@@ -47,11 +47,8 @@ Configuration section in `appsettings.json`:
 
 This registers:
 - `BreadCrumbService` (scoped)
-- `ILocalStorageService` from Blazored.LocalStorage — **deprecated**, see below
 - `IOptions<BlazorOptions>` for configuration
 - `IBlazorLanguageProvider` and `LanguageResolver` (scoped), both with `TryAdd`
-
-The `ILocalStorageService` registration is deprecated and will be removed in a future major version. No Tharga.Blazor component uses it: `ExpandableCard` reaches the browser's local storage directly. Blazored.LocalStorage is archived upstream. If your application injects `ILocalStorageService`, reference Blazored.LocalStorage and call `AddBlazoredLocalStorage()` yourself, so that nothing changes for you when the registration goes.
 
 Radzen is not registered for you. Add `builder.Services.AddRadzenComponents();` and render `<RadzenComponents />` in your layout, as the [getting started guide](https://blazor.tharga.net/articles/getting-started.html) shows.
 
@@ -143,6 +140,12 @@ A relative label describes a moving quantity but only recomputes when the compon
 
 ## Upgrading
 
+### To 3.0: Blazored.LocalStorage is no longer registered
+
+`AddThargaBlazor` no longer registers Blazored.LocalStorage's `ILocalStorageService`, and Tharga.Blazor no longer depends on the package. Blazored.LocalStorage is archived upstream, and no Tharga.Blazor component has used it since 2.5. Nothing else changed.
+
+If your application injects `ILocalStorageService`, reference Blazored.LocalStorage and call `builder.Services.AddBlazoredLocalStorage()` yourself. Without that, the component that injects it fails to render because the service is not registered. A `@using Blazored.LocalStorage` that compiled only because Tharga.Blazor brought the package in now fails with `CS0246`; remove it, or reference the package.
+
 ### To 2.7: Radzen.Blazor 13
 
 Tharga.Blazor 2.7 depends on Radzen.Blazor 13, which adds a native .NET 11 build. Nothing in Tharga.Blazor's own API changed: every Radzen type it exposes has the same members in 13 as in 12, and no new registration, script or stylesheet is needed.
@@ -173,7 +176,6 @@ Two things can still reach your application:
 ## Dependencies
 
 - [Radzen.Blazor](https://blazor.radzen.com/) 13
-- [Blazored.LocalStorage](https://github.com/Blazored/LocalStorage), only for the deprecated `ILocalStorageService` registration
 - [Tharga.Toolkit](https://www.nuget.org/packages/Tharga.Toolkit)
 
 ## Build & Test
