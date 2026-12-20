@@ -45,13 +45,16 @@
       registration, in the next major version.
     -->
     <PackageReference Include="Blazored.LocalStorage" Version="4.5.0" />
-    <PackageReference Include="Radzen.Blazor" Version="12.2.0" />
-    <PackageReference Include="Tharga.Toolkit" Version="1.19.0" />
+    <PackageReference Include="Radzen.Blazor" Version="12.2.1" />
+    <PackageReference Include="Tharga.Toolkit" Version="1.20.0" />
   </ItemGroup>
+  <!-- Components.Web is pinned so Radzen's 10.0.15 does not bring in Microsoft.Extensions.Validation below the GHSA-rqwp-67g9-2w53 fix. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
-    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
   </ItemGroup>
 </Project>
