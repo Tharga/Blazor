@@ -1,4 +1,3 @@
-using Blazored.LocalStorage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -9,6 +8,8 @@ namespace Tharga.Blazor.Tests;
 
 public class AddThargaBlazorTests
 {
+    private const string BlazoredNamespace = "Blazored";
+
     [Fact]
     public void AddThargaBlazor_RegistersBreadCrumbService()
     {
@@ -57,13 +58,13 @@ public class AddThargaBlazorTests
     }
 
     [Fact]
-    public void AddThargaBlazor_RegistersBlazoredLocalStorage()
+    public void AddThargaBlazor_RegistersNothingFromBlazored()
     {
         var services = new ServiceCollection();
 
         services.AddThargaBlazor();
 
-        Assert.Contains(services, d => d.ServiceType == typeof(ILocalStorageService));
+        Assert.DoesNotContain(services, d => d.ServiceType.Namespace?.StartsWith(BlazoredNamespace) == true);
     }
 
     [Fact]
