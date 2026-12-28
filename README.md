@@ -96,6 +96,10 @@ BreadCrumbService.Refresh();
 
 Register an `IBreadCrumbTextProvider` to translate URL segments app-wide (`cases` → `Ärenden`). It is asked every time the trail is read; returning `null` keeps the default capitalised text. See the [breadcrumbs article](https://blazor.tharga.net/articles/breadcrumbs.html) for details.
 
+### Tabs
+
+- **`AddressTabs`** with an **`AddressTab`** for each tab — a row of tabs that keeps the open one in the address, such as `/api?tab=mcp`, so a tab can be linked to and survives a reload. See the [tabs article](https://blazor.tharga.net/articles/tabs.html).
+
 ### Error Handling
 
 ```razor
