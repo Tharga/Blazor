@@ -32,11 +32,13 @@ public class AddressTabsTests : BunitContext
 
     private static void Show(IRenderedComponent<Host> page, params Tab[] tabs) => page.Render(parameters => parameters.Add(x => x.Tabs, tabs));
 
-    private static string OpenTab(IRenderedComponent<Host> page) => page.Find("p[data-content]").TextContent;
+    private static string OpenTab(IRenderedComponent<IComponent> page) => page.Find("p[data-content]").TextContent;
 
-    private static string[] Titles(IRenderedComponent<Host> page) => [.. page.FindAll("[role=tab]").Select(x => x.TextContent.Trim())];
+    private static string[] Titles(IRenderedComponent<IComponent> page) => [.. page.FindAll("[role=tab]").Select(x => x.TextContent.Trim())];
 
-    private static void Click(IRenderedComponent<Host> page, string name) => page.FindAll("[role=tab]").Single(x => x.TextContent.Trim() == name).Click();
+    private static void Click(IRenderedComponent<IComponent> page, string name) => page.FindAll("[role=tab]").Single(x => x.TextContent.Trim() == name).Click();
+
+    private static void Open(IRenderedComponent<Bound> page, string name) => page.InvokeAsync(() => page.Instance.Open(name));
 
     [Fact]
     public void WithoutATabInTheAddress_TheFirstIsOpen()
@@ -233,6 +235,195 @@ public class AddressTabsTests : BunitContext
         Assert.Equal("http://localhost/team", _navigation.Uri);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void WithoutAQueryParameter_TheAddressIsLeftAlone(string? queryParameter)
+    {
+        _navigation.NavigateTo("/api?tab=mcp");
+        var navigations = 0;
+        _navigation.LocationChanged += (_, _) => navigations++;
+
+        var page = Render<Bound>(parameters => parameters.Add(x => x.QueryParameter, queryParameter));
+        Assert.Equal("keys", OpenTab(page));
+
+        Click(page, "rest");
+
+        Assert.Equal("rest", OpenTab(page));
+        Assert.Equal(0, navigations);
+    }
+
+    [Fact]
+    public void WithoutAQueryParameter_TheOpenTabStaysWhenTheAddressChanges()
+    {
+        _navigation.NavigateTo("/api");
+        var page = Render<Bound>(parameters => parameters.Add(x => x.QueryParameter, null));
+        Click(page, "rest");
+
+        page.InvokeAsync(() => _navigation.NavigateTo("/api/other?tab=mcp"));
+        page.Render();
+
+        Assert.Equal("rest", OpenTab(page));
+    }
+
+    [Fact]
+    public void ADefaultTab_IsOpened_AndLeftOutOfTheAddress()
+    {
+        _navigation.NavigateTo("/api");
+        var page = Render<Bound>(parameters => parameters.Add(x => x.Default, "rest"));
+        Assert.Equal("rest", OpenTab(page));
+        Assert.Equal(Page, _navigation.Uri);
+
+        Click(page, "keys");
+        Assert.Equal($"{Page}?tab=keys", _navigation.Uri);
+        Assert.Equal("keys", OpenTab(page));
+
+        Click(page, "rest");
+        Assert.Equal(Page, _navigation.Uri);
+        Assert.Equal("rest", OpenTab(page));
+    }
+
+    [Fact]
+    public void ATabInTheAddress_ComesBeforeTheDefault()
+    {
+        _navigation.NavigateTo("/api?tab=keys");
+
+        var page = Render<Bound>(parameters => parameters.Add(x => x.Default, "rest"));
+
+        Assert.Equal("keys", OpenTab(page));
+    }
+
+    [Fact]
+    public void ADefaultThatIsNotThere_IsTheFirst()
+    {
+        _navigation.NavigateTo("/api");
+
+        var page = Render<Bound>(parameters => parameters.Add(x => x.Default, "gone"));
+
+        Assert.Equal("keys", OpenTab(page));
+    }
+
+    [Fact]
+    public void ANewDefault_LeavesAChosenTabOpen_AndPutsItInTheAddress()
+    {
+        _navigation.NavigateTo("/api?tab=rest");
+        var page = Render<Bound>();
+        Click(page, "keys");
+        Assert.Equal(Page, _navigation.Uri);
+
+        page.Render(parameters => parameters.Add(x => x.Default, "mcp"));
+
+        Assert.Equal("keys", OpenTab(page));
+        Assert.Equal($"{Page}?tab=keys", _navigation.Uri);
+    }
+
+    [Theory]
+    [InlineData("tab")]
+    [InlineData(null)]
+    public void ATabOpenedFromCode_IsOpened(string? queryParameter)
+    {
+        _navigation.NavigateTo("/api");
+        var page = Render<Bound>(parameters => parameters.Add(x => x.QueryParameter, queryParameter));
+
+        Open(page, "MCP");
+
+        Assert.Equal("mcp", OpenTab(page));
+        Assert.Equal(queryParameter == null ? Page : $"{Page}?tab=mcp", _navigation.Uri);
+    }
+
+    [Fact]
+    public void ATabOpenedFromCode_CanBeOpenedAgain_AfterTheUserLeftIt()
+    {
+        _navigation.NavigateTo("/api");
+        var page = Render<Bound>();
+        Open(page, "mcp");
+        Click(page, "rest");
+        Assert.Equal("rest", OpenTab(page));
+
+        Open(page, "mcp");
+
+        Assert.Equal("mcp", OpenTab(page));
+        Assert.Equal($"{Page}?tab=mcp", _navigation.Uri);
+    }
+
+    [Fact]
+    public void TheTabToStartOn_IsOpened_AndPutInTheAddress()
+    {
+        _navigation.NavigateTo("/api");
+
+        var page = Render<Bound>(parameters => parameters.Add(x => x.Start, "rest"));
+
+        Assert.Equal("rest", OpenTab(page));
+        Assert.Equal($"{Page}?tab=rest", _navigation.Uri);
+        Assert.Empty(page.Instance.Changes);
+    }
+
+    [Fact]
+    public void ATabInTheAddress_ComesBeforeTheOneToStartOn_AndIsReported()
+    {
+        _navigation.NavigateTo("/api?tab=mcp");
+
+        var page = Render<Bound>(parameters => parameters.Add(x => x.Start, "rest"));
+
+        Assert.Equal("mcp", OpenTab(page));
+        Assert.Equal(["mcp"], page.Instance.Changes);
+        Assert.Equal($"{Page}?tab=mcp", _navigation.Uri);
+    }
+
+    [Theory]
+    [InlineData("tab")]
+    [InlineData(null)]
+    public void EveryChange_IsReportedOnce(string? queryParameter)
+    {
+        _navigation.NavigateTo("/api");
+        var page = Render<Bound>(parameters => parameters.Add(x => x.QueryParameter, queryParameter).Add(x => x.Start, "keys"));
+
+        Click(page, "rest");
+        Open(page, "mcp");
+        Click(page, "keys");
+
+        Assert.Equal(["rest", "keys"], page.Instance.Changes);
+    }
+
+    [Fact]
+    public void ALinkFollowedOnThePage_IsReported()
+    {
+        _navigation.NavigateTo("/api");
+        var page = Render<Bound>(parameters => parameters.Add(x => x.Start, "keys"));
+
+        page.InvokeAsync(() => _navigation.NavigateTo("/api?tab=mcp"));
+        page.InvokeAsync(() => _navigation.NavigateTo("/api"));
+
+        Assert.Equal(["mcp", "keys"], page.Instance.Changes);
+        Assert.Equal("keys", OpenTab(page));
+        Assert.Equal(Page, _navigation.Uri);
+    }
+
+    [Fact]
+    public void ATabThatComesLate_IsOpened_WhenItIsTheOneToStartOn()
+    {
+        _navigation.NavigateTo("/api");
+        var page = Render<Bound>(parameters => parameters.Add(x => x.Tabs, [_keys, _rest]).Add(x => x.Start, "mcp"));
+        Assert.Equal("keys", OpenTab(page));
+
+        page.Render(parameters => parameters.Add(x => x.Tabs, [_keys, _rest, _mcp]));
+
+        Assert.Equal("mcp", OpenTab(page));
+        Assert.Equal(["keys", "mcp"], page.Instance.Changes);
+    }
+
+    [Fact]
+    public void AnotherRender_DoesNotOpenTheTabFromCodeAgain()
+    {
+        _navigation.NavigateTo("/api");
+        var page = Render<AddressTabs>(parameters => parameters.Add(x => x.Selected, "rest").Add(x => x.ChildContent, Row(_keys, _rest, _mcp)));
+        page.FindAll("[role=tab]").Single(x => x.TextContent.Trim() == "mcp").Click();
+
+        page.Render(parameters => parameters.Add(x => x.Selected, "rest"));
+
+        Assert.Equal("mcp", page.Find("p[data-content]").TextContent);
+    }
+
     [Fact]
     public void OtherParameters_AreGivenToRadzenTabs()
     {
@@ -260,6 +451,20 @@ public class AddressTabsTests : BunitContext
         public bool Visible { get; init; } = true;
     }
 
+    private static RenderFragment Row(params Tab[] tabs) => content =>
+    {
+        foreach (var tab in tabs)
+        {
+            content.OpenComponent<AddressTab>(0);
+            content.SetKey(tab.Name);
+            content.AddComponentParameter(1, nameof(AddressTab.Name), tab.Name);
+            content.AddComponentParameter(2, nameof(AddressTab.Text), tab.Text);
+            content.AddComponentParameter(3, nameof(AddressTab.Visible), tab.Visible);
+            content.AddComponentParameter(4, nameof(AddressTab.ChildContent), (RenderFragment)(body => body.AddMarkupContent(5, $"<p data-content>{tab.Content}</p>")));
+            content.CloseComponent();
+        }
+    };
+
     private sealed class Host : ComponentBase
     {
         [Parameter] public Tab[] Tabs { get; set; } = [];
@@ -269,20 +474,45 @@ public class AddressTabsTests : BunitContext
         {
             builder.OpenComponent<AddressTabs>(0);
             if (QueryParameter != null) builder.AddComponentParameter(1, nameof(AddressTabs.QueryParameter), QueryParameter);
-            builder.AddComponentParameter(2, nameof(AddressTabs.ChildContent), (RenderFragment)(content =>
-            {
-                foreach (var tab in Tabs)
-                {
-                    content.OpenComponent<AddressTab>(3);
-                    content.SetKey(tab.Name);
-                    content.AddComponentParameter(4, nameof(AddressTab.Name), tab.Name);
-                    content.AddComponentParameter(5, nameof(AddressTab.Text), tab.Text);
-                    content.AddComponentParameter(6, nameof(AddressTab.Visible), tab.Visible);
-                    content.AddComponentParameter(7, nameof(AddressTab.ChildContent), (RenderFragment)(body => body.AddMarkupContent(8, $"<p data-content>{tab.Content}</p>")));
-                    content.CloseComponent();
-                }
-            }));
+            builder.AddComponentParameter(2, nameof(AddressTabs.ChildContent), Row(Tabs));
             builder.CloseComponent();
+        }
+    }
+
+    private sealed class Bound : ComponentBase
+    {
+        private string? _selected;
+
+        [Parameter] public Tab[] Tabs { get; set; } = [_keys, _rest, _mcp];
+        [Parameter] public string? QueryParameter { get; set; } = "tab";
+        [Parameter] public string? Default { get; set; }
+        [Parameter] public string? Start { get; set; }
+
+        public List<string> Changes { get; } = [];
+
+        public void Open(string name)
+        {
+            _selected = name;
+            StateHasChanged();
+        }
+
+        protected override void OnInitialized() => _selected = Start;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<AddressTabs>(0);
+            builder.AddComponentParameter(1, nameof(AddressTabs.QueryParameter), QueryParameter);
+            builder.AddComponentParameter(2, nameof(AddressTabs.Default), Default);
+            builder.AddComponentParameter(3, nameof(AddressTabs.Selected), _selected);
+            builder.AddComponentParameter(4, nameof(AddressTabs.SelectedChanged), EventCallback.Factory.Create<string>(this, Change));
+            builder.AddComponentParameter(5, nameof(AddressTabs.ChildContent), Row(Tabs));
+            builder.CloseComponent();
+        }
+
+        private void Change(string name)
+        {
+            Changes.Add(name);
+            _selected = name;
         }
     }
 }

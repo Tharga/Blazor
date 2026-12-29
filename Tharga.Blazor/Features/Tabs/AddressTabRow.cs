@@ -12,6 +12,8 @@ internal sealed class AddressTabRow : ComponentBase, IDisposable
     private string _path;
     private string _chosen;
     private string _written;
+    private string _asked;
+    private string _reported;
 
     [Inject] private NavigationManager Navigation { get; set; }
 
@@ -19,7 +21,9 @@ internal sealed class AddressTabRow : ComponentBase, IDisposable
 
     private string CurrentPath => new Uri(Navigation.Uri).AbsolutePath;
 
-    private string InAddress => new Uri(Navigation.Uri).GetQueryValue(Owner.QueryParameter).FirstOrDefault();
+    private bool UsesAddress => !string.IsNullOrEmpty(Owner.QueryParameter);
+
+    private string InAddress => UsesAddress ? new Uri(Navigation.Uri).GetQueryValue(Owner.QueryParameter).FirstOrDefault() : null;
 
     internal void Refresh() => StateHasChanged();
 
@@ -29,9 +33,27 @@ internal sealed class AddressTabRow : ComponentBase, IDisposable
     {
         Owner.Row = this;
 
-        if (_path == CurrentPath) return;
-        _path = CurrentPath;
-        _chosen = null;
+        var arrived = UsesAddress && _path != CurrentPath;
+        if (arrived)
+        {
+            _path = CurrentPath;
+            _chosen = null;
+        }
+
+        OpenAsked(arrived && InAddress != null);
+    }
+
+    // What was asked for is compared with the last time, so that another render does not undo what the user chose since.
+    private void OpenAsked(bool addressDecides)
+    {
+        var asked = Owner.Selected;
+        if (IsSame(asked, _asked)) return;
+
+        _asked = asked;
+        if (string.IsNullOrEmpty(asked) || IsSame(asked, _reported)) return;
+
+        _reported = asked;
+        if (!addressDecides) Choose(asked);
     }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
@@ -61,11 +83,19 @@ internal sealed class AddressTabRow : ComponentBase, IDisposable
     }
 
     // A tab the user chose stays open when another comes or goes before it, and only then does its place in the address change.
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var tabs = Owner.VisibleTabs;
+        if (tabs.Length == 0) return;
+
         var index = IndexOf(tabs, _chosen);
         if (index >= 0) Write(tabs, index);
+
+        var open = tabs[OpenIndex(tabs)].Name;
+        if (IsSame(open, _reported)) return;
+
+        _reported = open;
+        await Owner.SelectedChanged.InvokeAsync(open);
     }
 
     private void Select(int index)
@@ -73,15 +103,20 @@ internal sealed class AddressTabRow : ComponentBase, IDisposable
         var tabs = Owner.VisibleTabs;
         if (index < 0 || index >= tabs.Length) return;
 
-        _written = _chosen == null ? InAddress : _written;
-        _chosen = tabs[index].Name;
+        Choose(tabs[index].Name);
         Write(tabs, index);
+    }
+
+    private void Choose(string name)
+    {
+        _written = _chosen == null ? InAddress : _written;
+        _chosen = name;
     }
 
     private void Write(AddressTab[] tabs, int index)
     {
-        var name = index == 0 ? null : tabs[index].Name;
-        if (name == _written || CurrentPath != _path) return;
+        var name = index == DefaultIndex(tabs) ? null : tabs[index].Name;
+        if (!UsesAddress || name == _written || CurrentPath != _path) return;
 
         _written = name;
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(Owner.QueryParameter, name), replace: true);
@@ -89,7 +124,7 @@ internal sealed class AddressTabRow : ComponentBase, IDisposable
 
     private void OnLocationChanged(object sender, LocationChangedEventArgs e)
     {
-        if (CurrentPath != _path) return;
+        if (!UsesAddress || CurrentPath != _path) return;
         if (_chosen != null && !IsSame(InAddress, _written)) _chosen = null;
 
         InvokeAsync(StateHasChanged);
@@ -98,9 +133,13 @@ internal sealed class AddressTabRow : ComponentBase, IDisposable
     private int OpenIndex(AddressTab[] tabs)
     {
         var chosen = IndexOf(tabs, _chosen);
+        if (chosen >= 0) return chosen;
 
-        return chosen >= 0 ? chosen : Math.Max(0, IndexOf(tabs, InAddress));
+        var linked = IndexOf(tabs, InAddress);
+        return linked >= 0 ? linked : DefaultIndex(tabs);
     }
+
+    private int DefaultIndex(AddressTab[] tabs) => Math.Max(0, IndexOf(tabs, Owner.Default));
 
     private static int IndexOf(AddressTab[] tabs, string name) => name == null ? -1 : Array.FindIndex(tabs, x => IsSame(x.Name, name));
 

@@ -9,7 +9,8 @@ namespace Tharga.Blazor.Features.Tabs;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The first visible tab is left out of the address, and is opened when the address names no visible tab. Changing tab
+/// The first visible tab, or the one in <see cref="Default"/>, is left out of the address, and is opened when the address
+/// names no visible tab. Changing tab
 /// replaces the history entry, so Back leaves the page. Other query parameters are kept.
 /// </para>
 /// <para>
@@ -24,8 +25,17 @@ public sealed class AddressTabs : ComponentBase
     /// <summary>The tabs, each an <see cref="AddressTab"/>. Put them directly inside, so that they are shown in the order they are written.</summary>
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; }
 
-    /// <summary>The name of the query parameter that holds the open tab. Give each row a name of its own when a page has more than one. Default <c>tab</c>.</summary>
+    /// <summary>The name of the query parameter that holds the open tab. Give each row a name of its own when a page has more than one. Leave it empty to leave the address alone, such as in a dialog. Default <c>tab</c>.</summary>
     [Parameter] public string QueryParameter { get; set; } = "tab";
+
+    /// <summary>The name of the tab to open when the address names none, and the one left out of the address. Default is the first visible tab, which is also used when the named one is not visible.</summary>
+    [Parameter] public string Default { get; set; }
+
+    /// <summary>The name of the open tab. Set it to open a tab from code, and bind it to know which one is open. A tab named in the address when the page is opened comes first. <c>null</c> changes nothing.</summary>
+    [Parameter] public string Selected { get; set; }
+
+    /// <summary>Raised with the name of the open tab when it is not the one in <see cref="Selected"/>, whether the user chose it, a link named it, or another tab came or went.</summary>
+    [Parameter] public EventCallback<string> SelectedChanged { get; set; }
 
     /// <summary>Parameters given to the <c>RadzenTabs</c> inside.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object> Attributes { get; set; }
